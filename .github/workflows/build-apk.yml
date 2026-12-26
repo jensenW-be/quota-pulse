@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -61,5 +61,15 @@ jobs:
           path: bundle/**/*.apk
           if-no-files-found: error
 
-
-#
+      - name: Create release v3.0.3 with APK
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          APK=$(find bundle -name '*.apk' | head -n 1)
+          test -n "$APK"
+          cp "$APK" QuotaPulse-v3.0.3-debug.apk
+          ls -lh QuotaPulse-v3.0.3-debug.apk
+          gh release create v3.0.3 QuotaPulse-v3.0.3-debug.apk --title "QuotaPulse v3.0.3" --notes "v3.0.3 in-app update. Debug APK built by GitHub Actions (JDK 17, Gradle 9.3.1, testDebugUnitTest assembleDebug)." --target "$GITHUB_SHA" || gh release upload v3.0.3 QuotaPulse-v3.0.3-debug.apk --clobber
