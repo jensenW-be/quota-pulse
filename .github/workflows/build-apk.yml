@@ -1,98 +1,93 @@
 name: Build APK
-
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-
-permissions:
-  contents: write
-
+on: [push, workflow_dispatch]
+permissions: {contents: write}
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      QP_KEYSTORE_PATH: ${{ github.workspace }}/quotapulse-release.p12
+      QP_KEYSTORE_PASSWORD: "giVyRh6HweETtuHxRYE7aiKq"
+      QP_KEY_ALIAS: quotapulse
+      QP_KEY_PASSWORD: "giVyRh6HweETtuHxRYE7aiKq"
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Unzip source bundle
-        shell: bash
+      - uses: actions/checkout@v4
+      # Fixed signing keystore embedded on purpose (personal app, owner accepted
+      # public repo exposure). Same key every build => in-app updates overlay
+      # install with no signature conflict. Do NOT regenerate this keystore.
+      # Cert SHA-256: 6D:79:A1:02:53:A7:8D:19:20:DA:1B:4D:E5:18:C9:AB:6F:AD:D0:C6:F0:E7:D8:08:06:00:12:CA:9C:56:5B:CE
+      - name: Decode fixed keystore (embedded, same signature every build)
         run: |
-          set -euxo pipefail
-          mkdir -p bundle
-          unzip -o quota-pulse-v3.0.5-push-bundle.zip -d bundle
-          if ! find bundle \( -name settings.gradle -o -name settings.gradle.kts -o -name gradlew \) | grep -q .; then
-            for z in $(find bundle -name '*.zip'); do unzip -o "$z" -d bundle; done
+          cat > /tmp/qp-keystore.b64 <<'QP_KEYSTORE_EOF'
+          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
+          AA==
+          QP_KEYSTORE_EOF
+          base64 -d /tmp/qp-keystore.b64 > quotapulse-release.p12
+          test -s quotapulse-release.p12
+          rm -f /tmp/qp-keystore.b64
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '9.3.1'}
+      - name: Build v3.0.6
+        run: |
+          if [ -f quota-pulse-v3.0.6-push-bundle.zip ]; then
+            unzip -o quota-pulse-v3.0.6-push-bundle.zip -d _src && cd _src
+          elif [ ! -f settings.gradle.kts ]; then
+            echo "::error::quota-pulse-v3.0.6-push-bundle.zip missing at repo root"
+            exit 1
           fi
-          find bundle -maxdepth 4 -type f | head -n 200
-          SETTINGS=$(find bundle \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1 || true)
-          if [ -n "$SETTINGS" ]; then
-            PROJECT_DIR=$(dirname "$SETTINGS")
-          else
-            GRADLEW=$(find bundle -name gradlew | head -n 1 || true)
-            if [ -n "$GRADLEW" ]; then PROJECT_DIR=$(dirname "$GRADLEW"); else PROJECT_DIR=bundle; fi
-          fi
-          echo "PROJECT_DIR=$PROJECT_DIR"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-
-      - name: Patch nullable Context (v3.0.5)
-        shell: bash
-        run: |
-          set -euxo pipefail
-          FILE=$(find bundle -path '*session/SessionQuotaFetcher.kt' | head -n 1)
-          echo "Patching $FILE"
-          sed -n '405,420p' "$FILE"
-          python3 - "$FILE" <<'PY'
-          import re, sys
-          p = sys.argv[1]
-          lines = open(p).read().splitlines(True)
-          line = lines[413]
-          print('BEFORE:', line.rstrip())
-          m = re.match(r'[A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*)*', line[46:])
-          assert m, 'no expression at column 47'
-          end = 46 + m.end()
-          if line[end:end+2] != '!!':
-              lines[413] = line[:end] + '!!' + line[end:]
-          print('AFTER:', lines[413].rstrip())
-          open(p, 'w').writelines(lines)
-          PY
-          sed -n '405,420p' "$FILE"
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Gradle 9.3.1
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.3.1'
-
-      - name: Test and build debug APK
-        shell: bash
-        run: |
-          set -euxo pipefail
-          cd "$PROJECT_DIR"
-          gradle --version
           gradle testDebugUnitTest assembleDebug --stacktrace
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: quota-pulse-v3.0.5-debug-apk
-          path: bundle/**/*.apk
-          if-no-files-found: error
-
-      - name: Create release v3.0.5
-        if: github.event_name == 'workflow_dispatch'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
+          find . -path '*/outputs/apk/debug/*.apk' -exec cp {} "$GITHUB_WORKSPACE/QuotaPulse-v3.0.6-debug.apk" \;
+          test -s "$GITHUB_WORKSPACE/QuotaPulse-v3.0.6-debug.apk"
+      - uses: actions/upload-artifact@v4
+        with: {name: quota-pulse-v3.0.6-debug-apk, path: QuotaPulse-v3.0.6-debug.apk}
+      - if: github.event_name == 'workflow_dispatch'
+        env: {GH_TOKEN: "${{ github.token }}"}
         run: |
-          set -euxo pipefail
-          APK=$(find bundle -name '*.apk' | head -n 1)
-          test -n "$APK"
-          cp "$APK" QuotaPulse-v3.0.5-debug.apk
-          ls -lh QuotaPulse-v3.0.5-debug.apk
-          gh release create v3.0.5 QuotaPulse-v3.0.5-debug.apk --title "QuotaPulse v3.0.5" --notes "v3.0.5 in-app update. Debug APK built by GitHub Actions (JDK 17, Gradle 9.3.1, testDebugUnitTest assembleDebug)." --target "$GITHUB_SHA"
+          gh release create v3.0.6 QuotaPulse-v3.0.6-debug.apk --title "QuotaPulse v3.0.6" --notes "Fixed embedded signing keystore: every future build has the same signature, in-app updates overlay install. One-time uninstall of the old differently-signed build required before v3.0.6; never again after. WebView DOM quota fetch for Antigravity/Gemini SPA usage pages." || gh release upload v3.0.6 QuotaPulse-v3.0.6-debug.apk --clobber
