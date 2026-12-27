@@ -77,7 +77,7 @@ jobs:
       - name: Build v3.0.8
         run: |
           if [ -f quota-pulse-v3.0.8-push-bundle.zip ]; then
-            unzip -o quota-pulse-v3.0.8-push-bundle.zip -d _src && cd _src
+            unzip -o quota-pulse-v3.0.8-push-bundle.zip -d _src && cd _src && if [ -d QuotaPulseAndroid ]; then cd QuotaPulseAndroid; fi
           elif [ ! -f settings.gradle.kts ]; then
             echo "::error::quota-pulse-v3.0.8-push-bundle.zip missing at repo root"
             exit 1
