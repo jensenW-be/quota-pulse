@@ -74,20 +74,20 @@ jobs:
         with: {distribution: temurin, java-version: '17'}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '9.3.1'}
-      - name: Build v3.0.7
+      - name: Build v3.0.8
         run: |
-          if [ -f quota-pulse-v3.0.7-push-bundle.zip ]; then
-            unzip -o quota-pulse-v3.0.7-push-bundle.zip -d _src && cd _src
+          if [ -f quota-pulse-v3.0.8-push-bundle.zip ]; then
+            unzip -o quota-pulse-v3.0.8-push-bundle.zip -d _src && cd _src
           elif [ ! -f settings.gradle.kts ]; then
-            echo "::error::quota-pulse-v3.0.7-push-bundle.zip missing at repo root"
+            echo "::error::quota-pulse-v3.0.8-push-bundle.zip missing at repo root"
             exit 1
           fi
           gradle testDebugUnitTest assembleDebug --stacktrace
-          find . -path '*/outputs/apk/debug/*.apk' -exec cp {} "$GITHUB_WORKSPACE/QuotaPulse-v3.0.7-debug.apk" \;
-          test -s "$GITHUB_WORKSPACE/QuotaPulse-v3.0.7-debug.apk"
+          find . -path '*/outputs/apk/debug/*.apk' -exec cp {} "$GITHUB_WORKSPACE/QuotaPulse-v3.0.8-debug.apk" \;
+          test -s "$GITHUB_WORKSPACE/QuotaPulse-v3.0.8-debug.apk"
       - uses: actions/upload-artifact@v4
-        with: {name: quota-pulse-v3.0.7-debug-apk, path: QuotaPulse-v3.0.7-debug.apk}
+        with: {name: quota-pulse-v3.0.8-debug-apk, path: QuotaPulse-v3.0.8-debug.apk}
       - if: github.event_name == 'workflow_dispatch'
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
-          gh release create v3.0.7 QuotaPulse-v3.0.7-debug.apk --title "QuotaPulse v3.0.7" --notes "Fixed embedded signing keystore: every future build has the same signature, in-app updates overlay install. One-time uninstall of the old differently-signed build required before v3.0.7; never again after. WebView DOM quota fetch for Antigravity/Gemini SPA usage pages." || gh release upload v3.0.7 QuotaPulse-v3.0.7-debug.apk --clobber
+          gh release create v3.0.8 QuotaPulse-v3.0.8-debug.apk --title "QuotaPulse v3.0.8" --notes "Fixed embedded signing keystore: every future build has the same signature, in-app updates overlay install. One-time uninstall of the old differently-signed build required before v3.0.8; never again after. WebView DOM quota fetch for Antigravity/Gemini SPA usage pages." || gh release upload v3.0.8 QuotaPulse-v3.0.8-debug.apk --clobber
